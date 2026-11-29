@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mahjong 2026 Hand Tracker</title>
+<meta name="description" content="Tick off mahjong hands, keep score for 4 players and track your season. Works offline.">
+<meta name="theme-color" content="#1F8A5B">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mahjong 2026">
+<style>
+:root{
+  --bg:#FBF6EC; --card:#FFFFFF; --ink:#2E2A26; --muted:#7A7068; --line:#EADFCB;
+  --accent:#1F8A5B; --accent-soft:#E3F2EA; --coral:#E8664F;
+  --s-g:#1E8C4E; --s-r:#D2343F; --s-p:#7B3FA0; --s-k:#2E2E2E;
+  --tried:#F2B544; --won:#1F8A5B;
+  --fs:16px;
+}
+body[data-theme="ruby"]{--accent:#C8323C;--accent-soft:#FBE6E7}
+body[data-theme="emerald"]{--accent:#1F8A5B;--accent-soft:#E3F2EA}
+body[data-theme="plum"]{--accent:#7A3E8E;--accent-soft:#F1E6F5}
+body[data-theme="coral"]{--accent:#E2583F;--accent-soft:#FCE9E4}
+body.large{--fs:20px}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:400 var(--fs)/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:36px;height:36px;border-radius:9px}
+.brand h1{font-size:1.1em;margin:0;line-height:1.1}
+.brand small{display:block;color:var(--muted);font-size:.72em;font-weight:500}
+.overall{margin-top:8px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:.9em}
+.bar{flex:1;height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+main{max-width:860px;margin:0 auto;padding:12px 16px}
+.view{display:none}.view.on{display:block}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;border:0;background:none;padding:10px 4px 12px;font:600 .78em system-ui,sans-serif;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button.on{color:var(--accent)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tools input{flex:1;min-width:140px}
+input,select{font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);min-height:44px}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:flex;background:#fff;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:none;padding:0 12px;font:600 .85em system-ui,sans-serif;color:var(--muted);min-height:41px;cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff}
+.btn{border:0;border-radius:12px;padding:10px 16px;min-height:44px;font:700 .9em system-ui,sans-serif;background:var(--accent);color:#fff;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.coral{background:var(--coral)}
+.btn.small{min-height:36px;padding:6px 12px;font-size:.8em}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:14px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.03)}
+.sec-h{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--accent-soft);cursor:pointer}
+.sec-h b{flex:1;font-size:1em;color:var(--accent);letter-spacing:.02em}
+.sec-h span{font-size:.8em;font-weight:700;color:var(--muted)}
+.sec-h .bar{flex:0 0 70px;height:7px}
+.hand{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.mark{width:36px;height:36px;border-radius:10px;border:2px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:.9em;background:#fff}
+.hand.tried .mark{background:var(--tried);border-color:var(--tried);color:#fff}
+.hand.won .mark{background:var(--won);border-color:var(--won);color:#fff}
+.hand.won{background:#F3FAF6}
+.pat{font-weight:800;letter-spacing:.03em;font-size:1.02em;word-break:break-word}
+.pat .g{color:var(--s-g)}.pat .r{color:var(--s-r)}.pat .p{color:var(--s-p)}.pat .k{color:var(--s-k)}
+.note{font-size:.78em;color:var(--muted);margin-top:2px}
+.when{font-size:.72em;color:var(--won);font-weight:700}
+.pts{text-align:right;font-weight:800;font-size:.95em;white-space:nowrap}
+.pts small{display:block;font-size:.72em;color:var(--muted);font-weight:700}
+.pts .c{color:var(--coral)}
+.legend{font-size:.8em;color:var(--muted);margin:4px 0 14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
+.panel h2{font-size:1.05em;margin:0 0 10px}
+.names{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.names input,.ed input,.ed select{width:100%;min-width:0}
+html,body{overflow-x:hidden}
+table{width:100%;border-collapse:collapse;font-size:.92em}
+th,td{padding:8px 6px;text-align:center;border-bottom:1px solid var(--line)}
+th{font-size:.8em;color:var(--muted)}
+td input{width:100%;min-width:0;padding:6px;min-height:38px;text-align:center}
+tr.total td{font-weight:800;border-bottom:0}
+.crown{color:var(--coral)}
+.leader{font-weight:800;color:var(--accent);margin:8px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.empty{color:var(--muted);font-size:.9em;padding:8px 0}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:56px;height:56px;border-radius:16px;border:3px solid transparent;cursor:pointer;display:grid;place-items:end center;padding-bottom:4px;font:700 .6em system-ui;color:#fff}
+.sw.on{border-color:var(--ink)}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0}
+.toggle input{width:24px;height:24px;min-height:0}
+.ed{display:grid;gap:8px}
+.ed .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hint{font-size:.78em;color:var(--muted)}
+.foot{text-align:center;font-size:.75em;color:var(--muted);padding:18px 8px}
+.install{display:none;background:var(--accent-soft);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:.85em}
+.install.on{display:flex;gap:10px;align-items:center}
+.install p{margin:0;flex:1}
+dialog{border:0;border-radius:18px;padding:18px;max-width:420px;width:calc(100vw - 32px);margin:auto;position:fixed;inset:0;height:fit-content}
+dialog::backdrop{background:rgba(40,30,20,.45)}
+.printonly{display:none}
+@media print{
+  header,nav.tabs,.tools,.legend,.install,.noprint,.view{display:none!important}
+  body{background:#fff;padding:0;--fs:10px}
+  .printonly{display:block!important}
+  .pgrid{columns:3;column-gap:14px}
+  .psec{break-inside:avoid-column;margin-bottom:8px}
+  .psec h3{background:var(--accent);color:#fff;font-size:10px;margin:0 0 3px;padding:3px 6px;border-radius:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .prow{display:grid;grid-template-columns:12px 1fr 30px;gap:4px;font-size:9px;padding:2px 0;border-bottom:.5px solid #ddd;break-inside:avoid}
+  .prow .pat{font-size:9.5px}
+  .prow .note{font-size:7.5px}
+  .pbox{width:9px;height:9px;border:1px solid #555;border-radius:2px;margin-top:2px}
+  .pat .g,.pat .r,.pat .p{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  @page{size:landscape;margin:10mm}
+}
+</style>
+</head>
+<body data-theme="emerald">
+<header>
+  <div class="brand">
+    <img src="icons/icon-192.png" alt="">
+    <div><h1>Mahjong 2026 Hand Tracker</h1><small>by JoyfulLaneCo</small></div>
+  </div>
+  <div class="overall"><span id="ovText">0 / 0 won</span><div class="bar"><i id="ovBar"></i></div></div>
+</header>
+
+<main>
+  <div class="install" id="installTip"><p id="installText"></p><button class="btn small" id="installBtn">Install</button><button class="btn small ghost" id="installClose" aria-label="Close tip">✕</button></div>
+
+  <!-- CARD -->
+  <section class="view on" id="v-card">
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search, e.g. 369 or NEWS" aria-label="Search hands">
+      <div class="seg" id="flt">
+        <button data-f="all" class="on">All</button><button data-f="open">Not won</button><button data-f="won">Won</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--s-g)"></i>suit 1</span>
+      <span><i class="dot" style="background:var(--s-r)"></i>suit 2</span>
+      <span><i class="dot" style="background:var(--s-p)"></i>suit 3</span>
+      <span>Tap once = <b style="color:#C98A0C">Tried</b>, twice = <b style="color:var(--won)">Won</b>, again = clear</span>
+    </div>
+    <div id="sections"></div>
+  </section>
+
+  <!-- GAME NIGHT -->
+  <section class="view" id="v-game">
+    <div class="panel">
+      <h2>Players</h2>
+      <div class="names" id="names"></div>
+    </div>
+    <div class="panel">
+      <h2>Tonight's games</h2>
+      <div id="gameTable"></div>
+      <div class="leader" id="leader"></div>
+      <div class="row">
+        <button class="btn" id="addGame">+ Add game</button>
+        <button class="btn ghost" id="wallGame">Wall game</button>
+        <button class="btn coral" id="endNight">Save night to season</button>
+      </div>
+      <p class="hint">Type each player's points per game. Totals and the leader update by themselves. A wall game adds a row with no winner.</p>
+    </div>
+  </section>
+
+  <!-- SEASON -->
+  <section class="view" id="v-season">
+    <div class="panel">
+      <h2>Season leaderboard</h2>
+      <div id="board"></div>
+    </div>
+    <div class="panel">
+      <h2>Past nights</h2>
+      <div id="nights"></div>
+    </div>
+    <div class="panel noprint">
+      <h2>Backup</h2>
+      <p class="hint">Save a backup file of everything (hands ticked, scores, season). Restore it on any phone or computer.</p>
+      <div class="row">
+        <button class="btn ghost" id="exportBtn">Export backup</button>
+        <label class="btn ghost" style="display:inline-flex;align-items:center">Import backup<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+        <button class="btn coral" id="resetSeason">Reset season</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="v-set">
+    <div class="panel">
+      <h2>Colour theme</h2>
+      <div class="swatches" id="themes"></div>
+    </div>
+    <div class="panel">
+      <h2>Display</h2>
+      <label class="toggle">Large text <input type="checkbox" id="largeT"></label>
+      <div class="row"><button class="btn ghost" id="printBtn">Print my tracker</button><button class="btn ghost" id="clearMarks">Clear all ticks</button></div>
+    </div>
+    <div class="panel">
+      <h2>Hand editor</h2>
+      <p class="hint">Add or change hands, for example when a new card comes out. Pattern: separate tile groups with spaces. Start a group with g: r: or p: to colour it by suit (e.g. <b>g:2026 r:2222 p:DDD</b>). Groups without a prefix are dark.</p>
+      <div class="ed">
+        <select id="edSec"></select>
+        <input id="edNewSec" placeholder="…or a new section name">
+        <input id="edPat" placeholder="Pattern, e.g. k:FF g:2026 r:2026 p:2026">
+        <input id="edNote" placeholder="Short note, e.g. 3 suits">
+        <div class="two"><select id="edXC"><option>X</option><option>C</option></select><input id="edPts" type="number" inputmode="numeric" placeholder="Points"></div>
+        <div class="row"><button class="btn" id="edSave">Save hand</button><button class="btn ghost" id="edCancel" hidden>Cancel edit</button></div>
+      </div>
+      <div id="edList" style="margin-top:12px"></div>
+      <div class="row"><button class="btn ghost" id="restoreHands">Restore original 2026 hands</button></div>
+    </div>
+  </section>
+
+  <div class="printonly" id="printArea"></div>
+  <p class="foot">For use with your own official 2026 card. Official card not included.<br>Your data stays on this device. © JoyfulLaneCo</p>
+</main>
+
+<nav class="tabs" id="tabs">
+  <button data-v="card" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8l2 2 4-4M8 15h8"/></svg>Card</button>
+  <button data-v="game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2 1-4 4-4 1.5 0 2 .4 2 .4"/></svg>Game Night</button>
+  <button data-v="season"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 01-10 0V4zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4M12 14v4M8 21h8"/></svg>Season</button>
+  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Settings</button>
+</nav>
+
+<dialog id="dlg"><p id="dlgText"></p><div class="row" style="justify-content:flex-end"><button class="btn ghost" id="dlgNo">Cancel</button><button class="btn coral" id="dlgYes">Yes</button></div></dialog>
+
+<script src="hands.js"></script>
+<script>
+(function(){
+"use strict";
+var KEY="mj2026-tracker-v1";
+var THEMES=[["ruby","Ruby","#C8323C"],["emerald","Emerald","#1F8A5B"],["plum","Plum","#7A3E8E"],["coral","Coral","#E2583F"]];
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return s}catch(e){}return null}
+var S=load()||{v:1,marks:{},players:["Player 1","Player 2","Player 3","Player 4"],games:[],season:[],theme:"emerald",large:false,sections:null,filter:"all"};
+if(!S.sections)S.sections=clone(DEFAULT_SECTIONS);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var $=function(id){return document.getElementById(id)};
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function hid(si,hi){var h=S.sections[si].hands[hi];return S.sections[si].name+"|"+h[0]}
+function patHTML(p){return p.split(/\s+/).filter(Boolean).map(function(g){var m=/^([grpk]):(.*)$/.exec(g);return m?'<span class="'+m[1]+'">'+esc(m[2])+'</span>':'<span class="k">'+esc(g)+'</span>'}).join(" ")}
+function patText(p){return p.split(/\s+/).map(function(g){return g.replace(/^[grpk]:/,"")}).join(" ")}
+function today(){var d=new Date();return d.toLocaleDateString(undefined,{month:"short",day:"numeric"})}
+
+/* ---------- Card ---------- */
+function renderCard(){
+  var q=$("q").value.trim().toLowerCase(),f=S.filter,html="",tot=0,won=0;
+  S.sections.forEach(function(sec,si){
+    var rows="",sw=0;
+    sec.hands.forEach(function(h,hi){
+      var id=hid(si,hi),m=S.marks[id],st=m?m.s:0;tot++;if(st===2){won++;sw++}
+      if(f==="won"&&st!==2)return; if(f==="open"&&st===2)return;
+      var txt=(patText(h[0])+" "+h[3]+" "+sec.name).toLowerCase();
+      if(q&&txt.indexOf(q)<0)return;
+      rows+='<div class="hand'+(st===1?" tried":st===2?" won":"")+'" data-id="'+esc(id)+'" role="button" tabindex="0" aria-label="'+esc(patText(h[0]))+'">'+
+        '<div class="mark">'+(st===2?"✓":st===1?"T":"")+'</div>'+
+        '<div><div class="pat">'+patHTML(h[0])+'</div><div class="note">'+esc(h[3])+(m&&m.d?' · <span class="when">'+(st===2?"won ":"tried ")+esc(m.d)+'</span>':"")+'</div></div>'+
+        '<div class="pts">'+h[2]+'<small class="'+(h[1]==="C"?"c":"")+'">'+(h[1]==="C"?"Concealed":"Exposed")+'</small></div></div>';
+    });
+    var pct=sec.hands.length?Math.round(sw/sec.hands.length*100):0;
+    if(rows||(!q&&f==="all"))html+='<div class="sec"><div class="sec-h"><b>'+esc(sec.name.toUpperCase())+'</b><span>'+sw+'/'+sec.hands.length+'</span><div class="bar"><i style="width:'+pct+'%"></i></div></div>'+rows+'</div>';
+  });
+  $("sections").innerHTML=html||'<p class="empty">No hands match.</p>';
+  $("ovText").textContent=won+" / "+tot+" hands won";
+  $("ovBar").style.width=(tot?won/tot*100:0)+"%";
+}
+function tapHand(el){
+  var id=el.getAttribute("data-id"),m=S.marks[id],st=m?m.s:0;st=(st+1)%3;
+  if(st===0)delete S.marks[id];else S.marks[id]={s:st,d:today()};
+  save();renderCard();
+}
+$("sections").addEventListener("click",function(e){var h=e.target.closest(".hand");if(h)tapHand(h)});
+$("sections").addEventListener("keydown",function(e){if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("hand")){e.preventDefault();tapHand(e.target)}});
+$("q").addEventListener("input",renderCard);
+$("flt").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;S.filter=b.dataset.f;save();setFilterBtns();renderCard()});
+function setFilterBtns(){[].forEach.call($("flt").children,function(b){b.classList.toggle("on",b.dataset.f===S.filter)})}
+
+/* ---------- Game night ---------- */
+function totals(){var t=[0,0,0,0];S.games.forEach(function(g){if(!g.wall)g.p.forEach(function(v,i){t[i]+=Number(v)||0})});return t}
+function renderNames(){
+  $("names").innerHTML=S.players.map(function(n,i){return '<input data-i="'+i+'" value="'+esc(n)+'" aria-label="Player '+(i+1)+' name" maxlength="18">'}).join("");
+}
+$("names").addEventListener("input",function(e){var i=e.target.dataset.i;if(i==null)return;S.players[i]=e.target.value;save();renderGameTable(true)});
+function renderGameTable(keepInputs){
+  var t=totals(),max=Math.max.apply(null,t),any=S.games.length>0;
+  var h='<table><thead><tr><th>Game</th>'+S.players.map(function(n,i){return '<th>'+esc(n||("P"+(i+1)))+'</th>'}).join("")+'<th></th></tr></thead><tbody>';
+  S.games.forEach(function(g,gi){
+    h+='<tr><td>'+(gi+1)+'</td>'+(g.wall?'<td colspan="4"><i>Wall game</i></td>':g.p.map(function(v,i){return '<td><input type="number" inputmode="numeric" data-g="'+gi+'" data-i="'+i+'" value="'+(v===""?"":esc(v))+'" aria-label="Game '+(gi+1)+' points"></td>'}).join(""))+'<td><button class="btn small ghost" data-del="'+gi+'" aria-label="Delete game">✕</button></td></tr>';
+  });
+  if(!any)h+='<tr><td colspan="6" class="empty">No games yet. Tap “Add game”.</td></tr>';
+  h+='<tr class="total"><td>Total</td>'+t.map(function(v){return '<td>'+v+(any&&v===max&&max>0?' <span class="crown">♛</span>':'')+'</td>'}).join("")+'<td></td></tr></tbody></table>';
+  if(keepInputs&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#gameTable")){
+    // only refresh header + totals so typing is not interrupted
+    var tb=$("gameTable").querySelector("table");if(tb){var tmp=document.createElement("div");tmp.innerHTML=h;tb.tHead.innerHTML=tmp.querySelector("thead").innerHTML;var tr=tb.querySelector("tr.total");tr.innerHTML=tmp.querySelector("tr.total").innerHTML}
+  }else $("gameTable").innerHTML=h;
+  var leaders=S.players.filter(function(_,i){return t[i]===max&&max>0});
+  $("leader").textContent=leaders.length?("Leader: "+leaders.join(" & ")+" ("+max+")"):"";
+}
+$("gameTable").addEventListener("input",function(e){var g=e.target.dataset.g;if(g==null)return;S.games[g].p[e.target.dataset.i]=e.target.value;save();renderGameTable(true)});
+$("gameTable").addEventListener("click",function(e){var d=e.target.closest("[data-del]");if(!d)return;S.games.splice(Number(d.dataset.del),1);save();renderGameTable()});
+$("addGame").onclick=function(){S.games.push({p:["","","",""]});save();renderGameTable();var ins=$("gameTable").querySelectorAll("input");if(ins.length)ins[ins.length-4].focus()};
+$("wallGame").onclick=function(){S.games.push({wall:true,p:[0,0,0,0]});save();renderGameTable()};
+$("endNight").onclick=function(){
+  if(!S.games.length){alertMsg("Add at least one game first.");return}
+  confirmMsg("Save tonight's "+S.games.length+" game(s) to the season and start a new night?",function(){
+    var wins=[0,0,0,0];
+    S.games.forEach(function(g){if(g.wall)return;var nums=g.p.map(function(v){return Number(v)||0}),m=Math.max.apply(null,nums);if(m>0)nums.forEach(function(v,i){if(v===m)wins[i]++})});
+    S.season.push({date:new Date().toISOString().slice(0,10),players:S.players.slice(),totals:totals(),wins:wins,games:S.games.length});
+    S.games=[];save();renderGameTable();renderSeason();showView("season");
+  });
+};
+
+/* ---------- Season ---------- */
+function renderSeason(){
+  var agg={};
+  S.season.forEach(function(n){n.players.forEach(function(p,i){var k=(p||"").trim()||("Player "+(i+1));agg[k]=agg[k]||{n:k,nights:0,wins:0,pts:0};agg[k].nights++;agg[k].wins+=n.wins[i];agg[k].pts+=n.totals[i]})});
+  var rows=Object.keys(agg).map(function(k){return agg[k]}).sort(function(a,b){return b.pts-a.pts||b.wins-a.wins});
+  $("board").innerHTML=rows.length?'<table><thead><tr><th>#</th><th style="text-align:left">Player</th><th>Nights</th><th>Wins</th><th>Points</th></tr></thead><tbody>'+rows.map(function(r,i){return '<tr><td>'+(i===0?'<span class="crown">♛</span>':i+1)+'</td><td style="text-align:left">'+esc(r.n)+'</td><td>'+r.nights+'</td><td>'+r.wins+'</td><td><b>'+r.pts+'</b></td></tr>'}).join("")+'</tbody></table>':'<p class="empty">No nights saved yet. Finish a game night and tap “Save night to season”.</p>';
+  $("nights").innerHTML=S.season.length?S.season.slice().reverse().map(function(n){var m=Math.max.apply(null,n.totals);return '<div class="note" style="padding:6px 0;border-bottom:1px solid var(--line)"><b>'+esc(n.date)+'</b> · '+n.games+' games · '+n.players.map(function(p,i){return esc(p)+" "+n.totals[i]+(n.totals[i]===m&&m>0?" ♛":"")}).join(", ")+'</div>'}).join(""):'<p class="empty">Nothing yet.</p>';
+}
+$("exportBtn").onclick=function(){
+  var blob=new Blob([JSON.stringify(S,null,1)],{type:"application/json"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="mahjong-2026-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+};
+$("importFile").onchange=function(e){
+  var f=e.target.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){try{var d=JSON.parse(r.result);if(!d||d.v!==1||!d.sections)throw 0;confirmMsg("Replace everything on this device with this backup?",function(){S=d;save();applySettings();renderAll();alertMsg("Backup restored.")})}catch(x){alertMsg("This file is not a Mahjong 2026 backup.")}};
+  r.readAsText(f);e.target.value="";
+};
+$("resetSeason").onclick=function(){confirmMsg("Delete all saved nights from the season? This cannot be undone.",function(){S.season=[];save();renderSeason()})};
+
+/* ---------- Settings ---------- */
+function applySettings(){document.body.dataset.theme=S.theme;document.body.classList.toggle("large",!!S.large);$("largeT").checked=!!S.large;
+  var c=(THEMES.filter(function(t){return t[0]===S.theme})[0]||THEMES[1])[2];document.querySelector('meta[name=theme-color]').setAttribute("content",c);
+  $("themes").innerHTML=THEMES.map(function(t){return '<button class="sw'+(S.theme===t[0]?" on":"")+'" style="background:'+t[2]+'" data-t="'+t[0]+'" aria-label="'+t[1]+' theme">'+t[1]+'</button>'}).join("");
+  setFilterBtns();
+}
+$("themes").addEventListener("click",function(e){var b=e.target.closest("[data-t]");if(!b)return;S.theme=b.dataset.t;save();applySettings()});
+$("largeT").onchange=function(){S.large=this.checked;save();applySettings()};
+$("clearMarks").onclick=function(){confirmMsg("Clear every Tried and Won tick?",function(){S.marks={};save();renderCard()})};
+$("printBtn").onclick=function(){
+  $("printArea").innerHTML='<h2 style="margin:0 0 6px;font-size:14px">Mahjong 2026 Hand Tracker</h2><div class="pgrid">'+S.sections.map(function(sec){return '<div class="psec"><h3>'+esc(sec.name.toUpperCase())+'</h3>'+sec.hands.map(function(h){return '<div class="prow"><div class="pbox"></div><div><div class="pat">'+patHTML(h[0])+'</div><div class="note">'+esc(h[3])+'</div></div><div class="pts">'+h[1]+' '+h[2]+'</div></div>'}).join("")+'</div>'}).join("")+'</div><p class="note">For use with your own official 2026 card. Official card not included. © JoyfulLaneCo</p>';
+  setTimeout(function(){window.print()},50);
+};
+var editing=null;
+function renderEditor(){
+  $("edSec").innerHTML=S.sections.map(function(s,i){return '<option value="'+i+'">'+esc(s.name)+'</option>'}).join("");
+  $("edList").innerHTML=S.sections.map(function(s,si){return '<div class="note" style="margin-top:10px;font-weight:800;color:var(--accent)">'+esc(s.name)+'</div>'+s.hands.map(function(h,hi){return '<div style="display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)"><div class="pat" style="flex:1;font-size:.85em">'+patHTML(h[0])+' <span class="note">'+h[1]+' '+h[2]+'</span></div><button class="btn small ghost" data-e="'+si+','+hi+'">Edit</button><button class="btn small ghost" data-x="'+si+','+hi+'" aria-label="Delete">✕</button></div>'}).join("")}).join("");
+}
+$("edList").addEventListener("click",function(e){
+  var b=e.target.closest("[data-e],[data-x]");if(!b)return;
+  if(b.dataset.e){var p=b.dataset.e.split(",").map(Number),h=S.sections[p[0]].hands[p[1]];editing=p;$("edSec").value=p[0];$("edNewSec").value="";$("edPat").value=h[0];$("edNote").value=h[3];$("edXC").value=h[1];$("edPts").value=h[2];$("edCancel").hidden=false;$("edPat").focus();}
+  else{var q=b.dataset.x.split(",").map(Number);confirmMsg("Delete this hand?",function(){S.sections[q[0]].hands.splice(q[1],1);if(!S.sections[q[0]].hands.length)S.sections.splice(q[0],1);save();renderEditor();renderCard()})}
+});
+function clearEd(){editing=null;$("edPat").value=$("edNote").value=$("edPts").value=$("edNewSec").value="";$("edCancel").hidden=true}
+$("edCancel").onclick=clearEd;
+$("edSave").onclick=function(){
+  var pat=$("edPat").value.trim(),pts=parseInt($("edPts").value,10);
+  if(!pat||!(pts>0)){alertMsg("Please add a pattern and points.");return}
+  var h=[pat,$("edXC").value,pts,$("edNote").value.trim()],si;
+  var ns=$("edNewSec").value.trim();
+  if(ns){si=S.sections.findIndex(function(s){return s.name.toLowerCase()===ns.toLowerCase()});if(si<0){S.sections.push({name:ns,hands:[]});si=S.sections.length-1}}
+  else si=Number($("edSec").value);
+  if(editing){var old=S.sections[editing[0]].hands[editing[1]];if(editing[0]===si){S.sections[si].hands[editing[1]]=h}else{S.sections[editing[0]].hands.splice(editing[1],1);S.sections[si].hands.push(h)}void old}
+  else S.sections[si].hands.push(h);
+  save();clearEd();renderEditor();renderCard();
+};
+$("restoreHands").onclick=function(){confirmMsg("Put back the original 2026 hand list? Your own edits will be removed.",function(){S.sections=clone(DEFAULT_SECTIONS);save();renderEditor();renderCard()})};
+
+/* ---------- Dialogs ---------- */
+var dlg=$("dlg"),onYes=null;
+function confirmMsg(t,cb){$("dlgText").textContent=t;$("dlgNo").hidden=false;$("dlgYes").textContent="Yes";onYes=cb;dlg.showModal()}
+function alertMsg(t){$("dlgText").textContent=t;$("dlgNo").hidden=true;$("dlgYes").textContent="OK";onYes=null;dlg.showModal()}
+$("dlgNo").onclick=function(){dlg.close()};
+$("dlgYes").onclick=function(){dlg.close();if(onYes)onYes()};
+
+/* ---------- Tabs ---------- */
+function showView(v){[].forEach.call(document.querySelectorAll(".view"),function(s){s.classList.toggle("on",s.id==="v-"+v)});[].forEach.call($("tabs").children,function(b){b.classList.toggle("on",b.dataset.v===v)});window.scrollTo(0,0)}
+$("tabs").addEventListener("click",function(e){var b=e.target.closest("button");if(b)showView(b.dataset.v)});
+
+/* ---------- Install tip ---------- */
+var deferred=null,standalone=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function tip(t,showBtn){if(standalone||localStorage.getItem("mj-tip-closed"))return;$("installText").innerHTML=t;$("installBtn").hidden=!showBtn;$("installTip").classList.add("on")}
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();deferred=e;tip("Add this tracker to your home screen to use it like an app, even offline.",true)});
+$("installBtn").onclick=function(){if(deferred){deferred.prompt();deferred=null}$("installTip").classList.remove("on")};
+$("installClose").onclick=function(){try{localStorage.setItem("mj-tip-closed","1")}catch(e){}$("installTip").classList.remove("on")};
+if(isIOS)tip("On iPhone/iPad: tap <b>Share</b> then <b>Add to Home Screen</b> to use it like an app.",false);
+
+if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(function(){})}
+
+function renderAll(){renderCard();renderNames();renderGameTable();renderSeason();renderEditor()}
+applySettings();renderAll();
+})();
+</script>
+</body>
+</html>

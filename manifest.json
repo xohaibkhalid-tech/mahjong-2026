@@ -1,0 +1,15 @@
+{
+  "name": "Mahjong 2026 Hand Tracker",
+  "short_name": "Mahjong 2026",
+  "description": "Tick off mahjong hands, keep score for 4 players and track your season. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FBF6EC",
+  "theme_color": "#1F8A5B",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
