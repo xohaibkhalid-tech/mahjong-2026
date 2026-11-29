@@ -195,7 +195,7 @@ dialog::backdrop{background:rgba(40,30,20,.45)}
     <div class="panel">
       <h2>Display</h2>
       <label class="toggle">Large text <input type="checkbox" id="largeT"></label>
-      <div class="row"><button class="btn ghost" id="printBtn">Print my tracker</button><button class="btn ghost" id="clearMarks">Clear all ticks</button></div>
+      <div class="row"><button class="btn ghost" id="guideBtn">Show quick guide</button><button class="btn ghost" id="printBtn">Print my tracker</button><button class="btn ghost" id="clearMarks">Clear all ticks</button></div>
     </div>
     <div class="panel">
       <h2>Hand editor</h2>
@@ -224,6 +224,12 @@ dialog::backdrop{background:rgba(40,30,20,.45)}
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Settings</button>
 </nav>
 
+<dialog id="welcome" aria-labelledby="wTitle">
+  <div style="font-size:.75em;font-weight:800;color:var(--muted);letter-spacing:.08em" id="wStep">STEP 1 OF 3</div>
+  <h2 id="wTitle" style="margin:6px 0 8px;font-size:1.25em;color:var(--accent)"></h2>
+  <div id="wBody" style="font-size:.95em;line-height:1.5"></div>
+  <div class="row" style="justify-content:space-between;margin-top:16px"><button class="btn ghost" id="wSkip">Skip</button><button class="btn" id="wNext">Next</button></div>
+</dialog>
 <dialog id="dlg"><p id="dlgText"></p><div class="row" style="justify-content:flex-end"><button class="btn ghost" id="dlgNo">Cancel</button><button class="btn coral" id="dlgYes">Yes</button></div></dialog>
 
 <script src="hands.js"></script>
@@ -392,8 +398,22 @@ if(isIOS)tip("On iPhone/iPad: tap <b>Share</b> then <b>Add to Home Screen</b> to
 if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(function(){})}
 
+/* ---------- Welcome guide (first open) ---------- */
+var WSTEPS=[
+ ["Tick off your hands","On the <b>Card</b> tab, tap a hand <b>once</b> = Tried (yellow), <b>twice</b> = Won (green tick + date), a <b>third</b> time clears it. Use the search box or the All / Not won / Won buttons to find hands fast."],
+ ["Keep score on game night","Open <b>Game Night</b>. Type your 4 player names once. Tap <b>+ Add game</b> after each game and type the points. Totals and the leader update by themselves. At the end tap <b>Save night to season</b>."],
+ ["Make it an app","<b>iPhone/iPad:</b> Safari › Share › <b>Add to Home Screen</b>.<br><b>Android:</b> Chrome › ⋮ menu › <b>Install app</b> or Add to Home screen.<br>It then opens even without internet. Your data stays on this device. Tip: <b>Season › Export backup</b> keeps a safe copy."]];
+var wi=0;
+function showWelcome(){wi=0;drawW();$("welcome").showModal()}
+function drawW(){$("wStep").textContent="STEP "+(wi+1)+" OF "+WSTEPS.length;$("wTitle").textContent=WSTEPS[wi][0];$("wBody").innerHTML=WSTEPS[wi][1];$("wNext").textContent=wi===WSTEPS.length-1?"Let's play":"Next"}
+function endW(){$("welcome").close();try{localStorage.setItem("mj-welcome-done","1")}catch(e){}}
+$("wNext").onclick=function(){if(wi<WSTEPS.length-1){wi++;drawW()}else endW()};
+$("wSkip").onclick=endW;
+$("guideBtn").onclick=showWelcome;
+
 function renderAll(){renderCard();renderNames();renderGameTable();renderSeason();renderEditor()}
 applySettings();renderAll();
+try{if(!localStorage.getItem("mj-welcome-done"))setTimeout(showWelcome,300)}catch(e){}
 })();
 </script>
 </body>
